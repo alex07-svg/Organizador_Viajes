@@ -12,9 +12,16 @@ struct TripsListView: View {
     @Query(sort: \Trip.startDate, order: .forward) private var trips: [Trip]
     @Environment(\.modelContext) private var modelContext
 
+    /// Señal opcional enviada desde la bienvenida para abrir el formulario de creación de viaje al entrar.
+    @Binding var shouldPresentNewTrip: Bool
+
     @State private var searchText = ""
     @State private var isShowingNewTripSheet = false
     @State private var tripToEdit: Trip?
+
+    init(shouldPresentNewTrip: Binding<Bool> = .constant(false)) {
+        _shouldPresentNewTrip = shouldPresentNewTrip
+    }
 
     /// Filtra los viajes según el texto escrito en la barra de búsqueda.
     private var filteredTrips: [Trip] {
@@ -65,6 +72,18 @@ struct TripsListView: View {
             }
             .sheet(item: $tripToEdit) { trip in
                 TripFormView(tripToEdit: trip)
+            }
+            .onAppear {
+                if shouldPresentNewTrip {
+                    shouldPresentNewTrip = false
+                    isShowingNewTripSheet = true
+                }
+            }
+            .onChange(of: shouldPresentNewTrip) { _, newValue in
+                if newValue {
+                    shouldPresentNewTrip = false
+                    isShowingNewTripSheet = true
+                }
             }
         }
     }

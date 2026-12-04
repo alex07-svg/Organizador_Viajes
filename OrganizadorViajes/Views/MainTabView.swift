@@ -8,10 +8,17 @@ import SwiftUI
 
 /// Contenedor raíz de pestañas de la aplicación usando la sintaxis moderna `Tab` de SwiftUI.
 struct MainTabView: View {
+    /// Permite abrir automáticamente el formulario de nuevo viaje al salir de la pantalla de bienvenida.
+    @Binding var shouldPresentNewTrip: Bool
+
+    init(shouldPresentNewTrip: Binding<Bool> = .constant(false)) {
+        _shouldPresentNewTrip = shouldPresentNewTrip
+    }
+
     var body: some View {
         TabView {
             Tab("Viajes", systemImage: "airplane") {
-                TripsListView()
+                TripsListView(shouldPresentNewTrip: $shouldPresentNewTrip)
             }
 
             Tab("Mapa", systemImage: "map") {
