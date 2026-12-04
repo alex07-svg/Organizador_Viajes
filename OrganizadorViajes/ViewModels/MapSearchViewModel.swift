@@ -97,12 +97,28 @@ final class MapSearchViewModel {
         let name = item.name?.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let validName = name, !validName.isEmpty else { return nil }
 
-        let coordinate = item.location.coordinate
-        let formattedAddress =
-            item.addressRepresentations?.fullAddress(includingRegion: true, singleLine: true) ??
-            item.address?.shortAddress ??
-            item.address?.fullAddress ??
-            ""
+        let coordinate: CLLocationCoordinate2D
+        let formattedAddress: String
+
+        if #available(iOS 26.0, *) {
+            coordinate = item.location.coordinate
+            formattedAddress =
+                item.addressRepresentations?.fullAddress(includingRegion: true, singleLine: true) ??
+                item.address?.shortAddress ??
+                item.address?.fullAddress ??
+                ""
+        } else {
+            coordinate = item.placemark.coordinate
+            let components = [
+                item.placemark.thoroughfare,
+                item.placemark.subThoroughfare,
+                item.placemark.locality,
+                item.placemark.country
+            ]
+            .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            formattedAddress = components.joined(separator: ", ")
+        }
 
         return SearchPlaceResult(
             name: validName,

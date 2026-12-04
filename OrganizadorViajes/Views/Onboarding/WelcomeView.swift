@@ -177,7 +177,7 @@ struct WelcomeView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.glassProminent)
+            .adaptiveGlassProminentButtonStyle()
             .tint(.indigo)
             .controlSize(.large)
 
@@ -189,7 +189,7 @@ struct WelcomeView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButtonStyle()
             .controlSize(.large)
 
             Text("Incluye un viaje de ejemplo a Ciudad de México para explorar.")

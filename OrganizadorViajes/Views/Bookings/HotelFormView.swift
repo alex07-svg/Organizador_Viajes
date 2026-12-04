@@ -137,7 +137,7 @@ struct HotelFormView: View {
                 trip: trip
             )
             modelContext.insert(newHotel)
-            trip.hotels.append(newHotel)
+            trip.addHotel(newHotel)
         }
 
         dismiss()

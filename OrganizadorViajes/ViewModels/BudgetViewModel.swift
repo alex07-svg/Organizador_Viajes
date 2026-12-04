@@ -132,7 +132,7 @@ final class BudgetViewModel {
         }
 
         for category in ExpenseCategory.allCases {
-            let sum = trip.expenses
+            let sum = trip.expensesList
                 .filter { $0.category == category }
                 .reduce(0) { $0 + $1.amount }
 

@@ -94,7 +94,7 @@ struct BudgetDashboardView: View {
                         .font(.subheadline.weight(.semibold))
                         .frame(width: 40, height: 40)
                 }
-                .buttonStyle(.glass)
+                .adaptiveGlassButtonStyle()
                 .accessibilityLabel("Intercambiar monedas")
 
                 currencyPickerMenu(title: "A", selection: $viewModel.targetCurrency)

@@ -9,14 +9,14 @@ import SwiftData
 /// Modelo que representa una reserva de alojamiento (hotel, Airbnb, hostal, etc.).
 @Model
 final class Hotel {
-    var id: UUID
-    var name: String
-    var address: String
-    var checkInDate: Date
-    var checkOutDate: Date
-    var confirmationCode: String
-    var cost: Double
-    var notes: String
+    var id: UUID = UUID()
+    var name: String = ""
+    var address: String = ""
+    var checkInDate: Date = Date.now
+    var checkOutDate: Date = Date.now
+    var confirmationCode: String = ""
+    var cost: Double = 0
+    var notes: String = ""
     var latitude: Double?
     var longitude: Double?
 

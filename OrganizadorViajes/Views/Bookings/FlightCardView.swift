@@ -102,19 +102,24 @@ struct FlightCardView: View {
                 )
             }
 
-            // Metadatos adicionales (código de reserva, asiento y notas)
-            if !flight.confirmationCode.isEmpty || !flight.seatNumber.isEmpty || !flight.notes.isEmpty {
+            // Metadatos adicionales (código de reserva, asiento, recordatorio y notas)
+            if !flight.confirmationCode.isEmpty || !flight.seatNumber.isEmpty || flight.hasReminder || !flight.notes.isEmpty {
                 Divider()
 
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 12) {
-                        if !flight.confirmationCode.isEmpty {
-                            infoBadge(label: "Reserva", value: flight.confirmationCode.uppercased())
+                    if !flight.confirmationCode.isEmpty || !flight.seatNumber.isEmpty || flight.hasReminder {
+                        HStack(spacing: 8) {
+                            if !flight.confirmationCode.isEmpty {
+                                infoBadge(label: "Reserva", value: flight.confirmationCode.uppercased())
+                            }
+                            if !flight.seatNumber.isEmpty {
+                                infoBadge(label: "Asiento", value: flight.seatNumber.uppercased())
+                            }
+                            if flight.hasReminder {
+                                reminderBadge
+                            }
+                            Spacer(minLength: 0)
                         }
-                        if !flight.seatNumber.isEmpty {
-                            infoBadge(label: "Asiento", value: flight.seatNumber.uppercased())
-                        }
-                        Spacer()
                     }
 
                     if !flight.notes.isEmpty {
@@ -159,6 +164,22 @@ struct FlightCardView: View {
         .padding(.vertical, 4)
         .background(Color(.tertiarySystemFill), in: Capsule())
     }
+
+    private var reminderBadge: some View {
+        let isUpcoming = (flight.reminderDate ?? .distantPast) > Date.now
+        return Label(
+            ReminderLeadTime.shortLabel(forMinutes: flight.reminderMinutesBefore),
+            systemImage: "bell.fill"
+        )
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(isUpcoming ? accentColor : .secondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            isUpcoming ? accentColor.opacity(0.14) : Color(.tertiarySystemFill),
+            in: Capsule()
+        )
+    }
 }
 
 #Preview {
@@ -176,7 +197,8 @@ struct FlightCardView: View {
             confirmationCode: "XK94PL",
             seatNumber: "14A",
             cost: 890,
-            notes: "Terminal internacional, abordar 2 horas antes."
+            notes: "Terminal internacional, abordar 2 horas antes.",
+            reminderMinutesBefore: ReminderLeadTime.threeHours.rawValue
         ),
         currencyCode: "USD",
         accentColor: .indigo

@@ -93,7 +93,7 @@ enum SampleDataSeeder {
 
         for flight in [outboundFlight, returnFlight] {
             modelContext.insert(flight)
-            sampleTrip.flights.append(flight)
+            sampleTrip.addFlight(flight)
         }
 
         // 3. Reserva de hotel
@@ -110,7 +110,7 @@ enum SampleDataSeeder {
             trip: sampleTrip
         )
         modelContext.insert(hotel)
-        sampleTrip.hotels.append(hotel)
+        sampleTrip.addHotel(hotel)
 
         // 4. Itinerario por días con horarios
         let itineraryItems = [
@@ -209,7 +209,7 @@ enum SampleDataSeeder {
 
         for item in itineraryItems {
             modelContext.insert(item)
-            sampleTrip.itineraryItems.append(item)
+            sampleTrip.addItineraryItem(item)
         }
 
         // 5. Lugares favoritos con coordenadas reales para la pestaña Mapa
@@ -254,7 +254,7 @@ enum SampleDataSeeder {
 
         for place in favoritePlaces {
             modelContext.insert(place)
-            sampleTrip.favoritePlaces.append(place)
+            sampleTrip.addFavoritePlace(place)
         }
 
         // 6. Gastos adicionales para visualizar el gráfico de presupuesto
@@ -302,7 +302,53 @@ enum SampleDataSeeder {
 
         for expense in expenses {
             modelContext.insert(expense)
-            sampleTrip.expenses.append(expense)
+            sampleTrip.addExpense(expense)
+        }
+
+        // 7. Lista de equipaje inicial de ejemplo
+        let packingItems: [PackingItem] = [
+            PackingItem(
+                name: "Pasaporte vigente",
+                quantity: 1,
+                category: .documents,
+                isPacked: true,
+                notes: "Llevar en bolso de mano.",
+                trip: sampleTrip
+            ),
+            PackingItem(
+                name: "Cargador USB-C y batería portátil",
+                quantity: 1,
+                category: .electronics,
+                isPacked: true,
+                trip: sampleTrip
+            ),
+            PackingItem(
+                name: "Calzado cómodo para caminar",
+                quantity: 1,
+                category: .clothing,
+                isPacked: false,
+                notes: "Ideal para Chapultepec y Coyoacán.",
+                trip: sampleTrip
+            ),
+            PackingItem(
+                name: "Chaqueta ligera para la noche",
+                quantity: 1,
+                category: .clothing,
+                isPacked: false,
+                trip: sampleTrip
+            ),
+            PackingItem(
+                name: "Protector solar y lentes de sol",
+                quantity: 1,
+                category: .accessories,
+                isPacked: false,
+                trip: sampleTrip
+            )
+        ]
+
+        for item in packingItems {
+            modelContext.insert(item)
+            sampleTrip.addPackingItem(item)
         }
 
         try? modelContext.save()

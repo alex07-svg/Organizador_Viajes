@@ -18,11 +18,11 @@ struct TripBookingsView: View {
     @State private var hotelToEdit: Hotel?
 
     private var sortedFlights: [Flight] {
-        trip.flights.sorted { $0.departureDate < $1.departureDate }
+        trip.flightsList.sorted { $0.departureDate < $1.departureDate }
     }
 
     private var sortedHotels: [Hotel] {
-        trip.hotels.sorted { $0.checkInDate < $1.checkInDate }
+        trip.hotelsList.sorted { $0.checkInDate < $1.checkInDate }
     }
 
     private var totalBookingsCost: Double {
@@ -71,7 +71,7 @@ struct TripBookingsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.glassProminent)
+            .adaptiveGlassProminentButtonStyle()
             .tint(trip.themeColor.color)
 
             Button {
@@ -82,7 +82,7 @@ struct TripBookingsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButtonStyle()
             .tint(trip.themeColor.color)
         }
     }
@@ -232,15 +232,16 @@ struct TripBookingsView: View {
     }
 
     private func deleteFlight(_ flight: Flight) {
+        NotificationService.cancelFlightReminder(flightID: flight.id)
         withAnimation {
-            trip.flights.removeAll { $0.id == flight.id }
+            trip.removeFlight(flight)
             modelContext.delete(flight)
         }
     }
 
     private func deleteHotel(_ hotel: Hotel) {
         withAnimation {
-            trip.hotels.removeAll { $0.id == hotel.id }
+            trip.removeHotel(hotel)
             modelContext.delete(hotel)
         }
     }
@@ -266,5 +267,6 @@ struct TripBookingsView: View {
             .padding()
     }
     .background(Color(.systemGroupedBackground))
+    .environment(StoreManager())
     .modelContainer(container)
 }

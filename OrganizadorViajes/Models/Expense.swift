@@ -43,12 +43,12 @@ enum ExpenseCategory: String, Codable, CaseIterable, Identifiable {
 /// Modelo que representa un gasto individual asociado a un viaje.
 @Model
 final class Expense {
-    var id: UUID
-    var title: String
-    var amount: Double
-    var date: Date
-    var categoryRawValue: String
-    var notes: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var amount: Double = 0
+    var date: Date = Date.now
+    var categoryRawValue: String = ExpenseCategory.food.rawValue
+    var notes: String = ""
 
     /// Relación inversa hacia el viaje donde se realizó este gasto.
     var trip: Trip?

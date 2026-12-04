@@ -235,7 +235,7 @@ struct ExploreMapView: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .glassEffect(.regular, in: Capsule())
+        .adaptiveGlassSurface(in: Capsule())
     }
 
     private var categoryFilterBar: some View {
@@ -389,7 +389,7 @@ struct ExploreMapView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButtonStyle()
 
             Button {
                 preselectedRouteOrigin = availableWaypoints.first
@@ -405,7 +405,7 @@ struct ExploreMapView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 11)
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButtonStyle()
 
             if !filteredFavorites.isEmpty || !mappedHotels.isEmpty {
                 Button {
@@ -417,7 +417,7 @@ struct ExploreMapView: View {
                         .font(.subheadline.weight(.semibold))
                         .padding(11)
                 }
-                .buttonStyle(.glass)
+                .adaptiveGlassButtonStyle()
                 .accessibilityLabel("Centrar en todos los pines")
             }
         }
@@ -524,7 +524,7 @@ struct ExploreMapView: View {
 
     private func deleteFavorite(_ place: FavoritePlace) {
         if let trip = place.trip {
-            trip.favoritePlaces.removeAll { $0.id == place.id }
+            trip.removeFavoritePlace(place)
         }
         modelContext.delete(place)
     }
@@ -534,7 +534,7 @@ struct ExploreMapView: View {
     /// Sugiere el hotel del mismo viaje (si existe) como origen y abre el planificador hacia `place`.
     private func startRoutePlanning(to place: FavoritePlace) {
         let targetWaypoint = RouteWaypoint(favoritePlace: place)
-        let tripHotelOrigin = place.trip?.hotels.compactMap { RouteWaypoint(hotel: $0) }.first
+        let tripHotelOrigin = place.trip?.hotelsList.compactMap { RouteWaypoint(hotel: $0) }.first
         let fallbackOrigin = availableWaypoints.first { $0.id != targetWaypoint.id }
 
         if let suggestedOrigin = tripHotelOrigin ?? fallbackOrigin {

@@ -11,9 +11,20 @@ private enum TripDetailTab: String, CaseIterable, Identifiable {
     case overview = "Resumen"
     case bookings = "Reservas"
     case itinerary = "Itinerario"
+    case packing = "Equipaje"
     case budget = "Presupuesto"
 
     var id: String { rawValue }
+
+    var symbolName: String {
+        switch self {
+        case .overview: "rectangle.grid.2x2.fill"
+        case .bookings: "airplane"
+        case .itinerary: "checklist"
+        case .packing: "suitcase.fill"
+        case .budget: "creditcard.fill"
+        }
+    }
 }
 
 /// Pantalla de detalle de un viaje seleccionado.
@@ -21,28 +32,25 @@ private enum TripDetailTab: String, CaseIterable, Identifiable {
 struct TripDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(StoreManager.self) private var storeManager
 
     let trip: Trip
 
     @State private var selectedTab: TripDetailTab = .overview
     @State private var isShowingEditSheet = false
+    @State private var isShowingPDFExportSheet = false
     @State private var isShowingDeleteAlert = false
     @State private var selectedFavoritePlace: FavoritePlace?
     @State private var favoritePlaceToEdit: FavoritePlace?
+    @State private var paywallFeature: ProFeature?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
                 heroHeader
 
-                // Selector segmentado estilo Apple para navegar entre las áreas del viaje
-                Picker("Sección del viaje", selection: $selectedTab) {
-                    ForEach(TripDetailTab.allCases) { tab in
-                        Text(tab.rawValue).tag(tab)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
+                // Barra horizontal de secciones para navegar sin truncar textos en pantallas compactas
+                sectionTabBar
 
                 // Contenido dinámico según la pestaña seleccionada
                 Group {
@@ -53,6 +61,8 @@ struct TripDetailView: View {
                         TripBookingsView(trip: trip)
                     case .itinerary:
                         TripItineraryView(trip: trip)
+                    case .packing:
+                        TripPackingView(trip: trip)
                     case .budget:
                         TripBudgetView(trip: trip)
                     }
@@ -65,8 +75,24 @@ struct TripDetailView: View {
         .navigationTitle(trip.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    handlePDFExportTap()
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                .accessibilityLabel("Exportar viaje en PDF")
+
                 Menu {
+                    Button {
+                        handlePDFExportTap()
+                    } label: {
+                        Label(
+                            storeManager.isPro ? "Exportar viaje en PDF" : "Exportar viaje en PDF (Pro)",
+                            systemImage: "doc.richtext"
+                        )
+                    }
+
                     Button {
                         isShowingEditSheet = true
                     } label: {
@@ -92,6 +118,12 @@ struct TripDetailView: View {
         .sheet(isPresented: $isShowingEditSheet) {
             TripFormView(tripToEdit: trip)
         }
+        .sheet(isPresented: $isShowingPDFExportSheet) {
+            TripPDFExportSheet(trip: trip)
+        }
+        .sheet(item: $paywallFeature) { feature in
+            PaywallView(highlightedFeature: feature)
+        }
         .sheet(item: $selectedFavoritePlace) { place in
             FavoritePlaceDetailSheet(place: place) {
                 favoritePlaceToEdit = place
@@ -103,11 +135,50 @@ struct TripDetailView: View {
         .alert("¿Eliminar este viaje?", isPresented: $isShowingDeleteAlert) {
             Button("Cancelar", role: .cancel) {}
             Button("Eliminar", role: .destructive) {
+                NotificationService.cancelAllReminders(for: trip)
                 modelContext.delete(trip)
                 dismiss()
             }
         } message: {
-            Text("Se eliminarán también los vuelos, hoteles, itinerario y gastos asociados a \"\(trip.title)\".")
+            Text("Se eliminarán también los vuelos, hoteles, itinerario, equipaje y gastos asociados a \"\(trip.title)\".")
+        }
+    }
+
+    private func handlePDFExportTap() {
+        if storeManager.isPro {
+            isShowingPDFExportSheet = true
+        } else {
+            paywallFeature = .pdfExport
+        }
+    }
+
+    // MARK: - Selector de secciones
+
+    private var sectionTabBar: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(TripDetailTab.allCases) { tab in
+                    let isSelected = selectedTab == tab
+                    Button {
+                        withAnimation(.snappy) {
+                            selectedTab = tab
+                        }
+                    } label: {
+                        Label(tab.rawValue, systemImage: tab.symbolName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(isSelected ? .white : .primary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 9)
+                            .background(
+                                isSelected ? trip.themeColor.color : Color(.secondarySystemGroupedBackground),
+                                in: Capsule()
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal)
+            .padding(.vertical, 2)
         }
     }
 
@@ -183,25 +254,25 @@ struct TripDetailView: View {
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                 metricCard(
                     title: "Vuelos",
-                    value: "\(trip.flights.count)",
+                    value: "\(trip.flightsList.count)",
                     icon: "airplane",
                     tint: .blue
                 )
                 metricCard(
                     title: "Hoteles",
-                    value: "\(trip.hotels.count)",
+                    value: "\(trip.hotelsList.count)",
                     icon: "bed.double.fill",
                     tint: .indigo
                 )
                 metricCard(
                     title: "Actividades",
-                    value: "\(trip.itineraryItems.count)",
+                    value: "\(trip.itineraryItemsList.count)",
                     icon: "checklist",
                     tint: .teal
                 )
                 metricCard(
                     title: "Favoritos",
-                    value: "\(trip.favoritePlaces.count)",
+                    value: "\(trip.favoritePlacesList.count)",
                     icon: "heart.fill",
                     tint: .pink
                 )
@@ -217,7 +288,7 @@ struct TripDetailView: View {
             budgetSummaryCard
 
             // Lugares favoritos asociados a este viaje (si existen)
-            if !trip.favoritePlaces.isEmpty {
+            if !trip.favoritePlacesList.isEmpty {
                 tripFavoritesCard
             }
 
@@ -243,7 +314,7 @@ struct TripDetailView: View {
             Label("Lugares favoritos guardados", systemImage: "heart.fill")
                 .font(.headline)
 
-            ForEach(trip.favoritePlaces) { place in
+            ForEach(trip.favoritePlacesList) { place in
                 Button {
                     selectedFavoritePlace = place
                 } label: {
@@ -355,5 +426,6 @@ struct TripDetailView: View {
             )
         )
     }
-    .modelContainer(for: [Trip.self, Flight.self, Hotel.self, ItineraryItem.self, FavoritePlace.self, Expense.self], inMemory: true)
+    .environment(StoreManager())
+    .modelContainer(for: [Trip.self, Flight.self, Hotel.self, ItineraryItem.self, FavoritePlace.self, Expense.self, PackingItem.self], inMemory: true)
 }

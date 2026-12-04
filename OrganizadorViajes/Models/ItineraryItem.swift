@@ -44,13 +44,15 @@ enum ItineraryCategory: String, Codable, CaseIterable, Identifiable {
 /// Modelo que representa una actividad programada dentro del itinerario de un viaje.
 @Model
 final class ItineraryItem {
-    var id: UUID
-    var title: String
-    var date: Date
-    var locationName: String
-    var categoryRawValue: String
-    var notes: String
-    var isCompleted: Bool
+    var id: UUID = UUID()
+    var title: String = ""
+    var date: Date = Date.now
+    var locationName: String = ""
+    var categoryRawValue: String = ItineraryCategory.sightseeing.rawValue
+    var notes: String = ""
+    var isCompleted: Bool = false
+    /// Minutos de anticipación para el recordatorio local (0 = sin recordatorio).
+    var reminderMinutesBefore: Int = 0
 
     /// Relación inversa hacia el viaje correspondiente.
     var trip: Trip?
@@ -63,6 +65,7 @@ final class ItineraryItem {
         category: ItineraryCategory = .sightseeing,
         notes: String = "",
         isCompleted: Bool = false,
+        reminderMinutesBefore: Int = 0,
         trip: Trip? = nil
     ) {
         self.id = id
@@ -72,6 +75,7 @@ final class ItineraryItem {
         self.categoryRawValue = category.rawValue
         self.notes = notes
         self.isCompleted = isCompleted
+        self.reminderMinutesBefore = reminderMinutesBefore
         self.trip = trip
     }
 
@@ -79,5 +83,16 @@ final class ItineraryItem {
     var category: ItineraryCategory {
         get { ItineraryCategory(rawValue: categoryRawValue) ?? .other }
         set { categoryRawValue = newValue.rawValue }
+    }
+
+    /// Indica si el usuario configuró un recordatorio para esta actividad.
+    var hasReminder: Bool {
+        reminderMinutesBefore > 0
+    }
+
+    /// Fecha y hora exacta en que debe dispararse el recordatorio de la actividad.
+    var reminderDate: Date? {
+        guard reminderMinutesBefore > 0 else { return nil }
+        return Calendar.current.date(byAdding: .minute, value: -reminderMinutesBefore, to: date)
     }
 }

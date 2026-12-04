@@ -41,7 +41,7 @@ struct ExchangeRatesSnapshot: Sendable {
 struct CurrencyService: Sendable {
     private let session: URLSession
 
-    init(session: URLSession = .shared) {
+    nonisolated init(session: URLSession = .shared) {
         self.session = session
     }
 

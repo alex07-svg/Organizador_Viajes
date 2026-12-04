@@ -32,7 +32,7 @@ struct TripItineraryView: View {
 
     /// Actividades ordenadas cronológicamente y filtradas por el día seleccionado (si aplica).
     private var visibleItems: [ItineraryItem] {
-        let sorted = trip.itineraryItems.sorted { $0.date < $1.date }
+        let sorted = trip.itineraryItemsList.sorted { $0.date < $1.date }
         guard let selectedDay else { return sorted }
 
         return sorted.filter { calendar.isDate($0.date, inSameDayAs: selectedDay) }
@@ -49,12 +49,12 @@ struct TripItineraryView: View {
     }
 
     private var completedCount: Int {
-        trip.itineraryItems.filter { $0.isCompleted }.count
+        trip.itineraryItemsList.filter { $0.isCompleted }.count
     }
 
     private var completionProgress: Double {
-        guard !trip.itineraryItems.isEmpty else { return 0 }
-        return Double(completedCount) / Double(trip.itineraryItems.count)
+        guard !trip.itineraryItemsList.isEmpty else { return 0 }
+        return Double(completedCount) / Double(trip.itineraryItemsList.count)
     }
 
     var body: some View {
@@ -90,7 +90,7 @@ struct TripItineraryView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Progreso del itinerario")
                         .font(.subheadline.weight(.semibold))
-                    Text("\(completedCount) de \(trip.itineraryItems.count) actividades completadas")
+                    Text("\(completedCount) de \(trip.itineraryItemsList.count) actividades completadas")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -104,11 +104,11 @@ struct TripItineraryView: View {
                     Label("Actividad", systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glassProminent)
+                .adaptiveGlassProminentButtonStyle()
                 .tint(trip.themeColor.color)
             }
 
-            if !trip.itineraryItems.isEmpty {
+            if !trip.itineraryItemsList.isEmpty {
                 ProgressView(value: completionProgress)
                     .tint(trip.themeColor.color)
             }
@@ -122,7 +122,7 @@ struct TripItineraryView: View {
             HStack(spacing: 8) {
                 dayChip(
                     title: "Todos",
-                    subtitle: "\(trip.itineraryItems.count)",
+                    subtitle: "\(trip.itineraryItemsList.count)",
                     isSelected: selectedDay == nil
                 ) {
                     withAnimation(.snappy) {
@@ -206,18 +206,14 @@ struct TripItineraryView: View {
 
             ForEach(items) { item in
                 ItineraryItemRowView(item: item) {
-                    withAnimation(.snappy) {
-                        item.isCompleted.toggle()
-                    }
+                    toggleCompletion(for: item)
                 }
                 .onTapGesture {
                     itemToEdit = item
                 }
                 .contextMenu {
                     Button {
-                        withAnimation(.snappy) {
-                            item.isCompleted.toggle()
-                        }
+                        toggleCompletion(for: item)
                     } label: {
                         Label(
                             item.isCompleted ? "Marcar pendiente" : "Marcar completada",
@@ -266,7 +262,7 @@ struct TripItineraryView: View {
                 Label("Agregar primera actividad", systemImage: "plus")
                     .font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.glass)
+            .adaptiveGlassButtonStyle()
             .tint(trip.themeColor.color)
         }
         .frame(maxWidth: .infinity)
@@ -290,9 +286,25 @@ struct TripItineraryView: View {
         return nil
     }
 
+    private func toggleCompletion(for item: ItineraryItem) {
+        withAnimation(.snappy) {
+            item.isCompleted.toggle()
+        }
+
+        if item.isCompleted {
+            NotificationService.cancelItineraryReminder(itemID: item.id)
+        } else if item.hasReminder {
+            let tripTitle = trip.title
+            Task {
+                _ = await NotificationService.scheduleItineraryReminder(for: item, tripTitle: tripTitle)
+            }
+        }
+    }
+
     private func deleteItem(_ item: ItineraryItem) {
+        NotificationService.cancelItineraryReminder(itemID: item.id)
         withAnimation {
-            trip.itineraryItems.removeAll { $0.id == item.id }
+            trip.removeItineraryItem(item)
             modelContext.delete(item)
         }
     }
@@ -334,12 +346,14 @@ struct TripItineraryView: View {
     )
     container.mainContext.insert(item1)
     container.mainContext.insert(item2)
-    trip.itineraryItems.append(contentsOf: [item1, item2])
+    trip.addItineraryItem(item1)
+    trip.addItineraryItem(item2)
 
     return ScrollView {
         TripItineraryView(trip: trip)
             .padding()
     }
     .background(Color(.systemGroupedBackground))
+    .environment(StoreManager())
     .modelContainer(container)
 }

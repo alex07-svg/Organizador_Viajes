@@ -28,18 +28,24 @@ struct MainTabView: View {
             Tab("Presupuesto", systemImage: "chart.pie.fill") {
                 BudgetDashboardView()
             }
+
+            Tab("Ajustes", systemImage: "gearshape.fill") {
+                SettingsView()
+            }
         }
     }
 }
 
 #Preview {
     MainTabView()
+        .environment(StoreManager())
         .modelContainer(for: [
             Trip.self,
             Flight.self,
             Hotel.self,
             ItineraryItem.self,
             FavoritePlace.self,
-            Expense.self
+            Expense.self,
+            PackingItem.self
         ], inMemory: true)
 }

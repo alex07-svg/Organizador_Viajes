@@ -143,7 +143,7 @@ struct ExpenseFormView: View {
                 trip: trip
             )
             modelContext.insert(newExpense)
-            trip.expenses.append(newExpense)
+            trip.addExpense(newExpense)
         }
 
         dismiss()

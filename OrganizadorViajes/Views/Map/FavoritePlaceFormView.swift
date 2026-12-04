@@ -182,7 +182,7 @@ struct FavoritePlaceFormView: View {
             )
             modelContext.insert(newPlace)
             if let linkedTrip {
-                linkedTrip.favoritePlaces.append(newPlace)
+                linkedTrip.addFavoritePlace(newPlace)
             }
         }
 

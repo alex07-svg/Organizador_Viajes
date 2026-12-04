@@ -95,3 +95,33 @@ enum TripSymbolCatalog {
         ("suitcase.rolling.fill", "Escapada")
     ]
 }
+
+/// Helpers de compatibilidad para usar Liquid Glass en iOS 26+ y estilos equivalentes en iOS 18.
+extension View {
+    @ViewBuilder
+    func adaptiveGlassButtonStyle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.buttonStyle(.glass)
+        } else {
+            self.buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder
+    func adaptiveGlassProminentButtonStyle() -> some View {
+        if #available(iOS 26.0, *) {
+            self.buttonStyle(.glassProminent)
+        } else {
+            self.buttonStyle(.borderedProminent)
+        }
+    }
+
+    @ViewBuilder
+    func adaptiveGlassSurface<S: Shape>(in shape: S) -> some View {
+        if #available(iOS 26.0, *) {
+            self.glassEffect(.regular, in: shape)
+        } else {
+            self.background(.ultraThinMaterial, in: shape)
+        }
+    }
+}

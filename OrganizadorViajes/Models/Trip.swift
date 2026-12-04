@@ -60,38 +60,42 @@ enum TripThemeColor: String, Codable, CaseIterable, Identifiable {
 /// La macro `@Model` le indica a SwiftData que guarde esta clase en la base de datos local.
 @Model
 final class Trip {
-    var id: UUID
-    var title: String
-    var destination: String
-    var startDate: Date
-    var endDate: Date
-    var budgetLimit: Double
-    var currencyRawValue: String
-    var notes: String
-    var symbolName: String
-    var themeColorRawValue: String
+    var id: UUID = UUID()
+    var title: String = ""
+    var destination: String = ""
+    var startDate: Date = Date.now
+    var endDate: Date = Date.now
+    var budgetLimit: Double = 0
+    var currencyRawValue: String = CurrencyCode.usd.rawValue
+    var notes: String = ""
+    var symbolName: String = "airplane"
+    var themeColorRawValue: String = TripThemeColor.blue.rawValue
     var coverImageURL: String?
     var latitude: Double?
     var longitude: Double?
-    var createdAt: Date
+    var createdAt: Date = Date.now
 
-    // Relaciones: un viaje puede tener múltiples vuelos, hoteles, actividades, favoritos y gastos.
+    // Relaciones opcionales requeridas por CloudKit: un viaje puede tener múltiples vuelos,
+    // hoteles, actividades, favoritos y gastos.
     // `deleteRule: .cascade` elimina automáticamente los elementos hijos si se borra el viaje.
     @Relationship(deleteRule: .cascade, inverse: \Flight.trip)
-    var flights: [Flight] = []
+    var flights: [Flight]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \Hotel.trip)
-    var hotels: [Hotel] = []
+    var hotels: [Hotel]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \ItineraryItem.trip)
-    var itineraryItems: [ItineraryItem] = []
+    var itineraryItems: [ItineraryItem]? = []
 
     // `deleteRule: .nullify` mantiene guardados tus lugares favoritos aunque borres el viaje.
     @Relationship(deleteRule: .nullify, inverse: \FavoritePlace.trip)
-    var favoritePlaces: [FavoritePlace] = []
+    var favoritePlaces: [FavoritePlace]? = []
 
     @Relationship(deleteRule: .cascade, inverse: \Expense.trip)
-    var expenses: [Expense] = []
+    var expenses: [Expense]? = []
+
+    @Relationship(deleteRule: .cascade, inverse: \PackingItem.trip)
+    var packingItems: [PackingItem]? = []
 
     init(
         id: UUID = UUID(),
@@ -125,6 +129,92 @@ final class Trip {
         self.createdAt = createdAt
     }
 
+    // MARK: - Accesores seguros para relaciones opcionales (CloudKit)
+
+    /// Lista segura de vuelos (evita manejar opcionales en la interfaz cuando CloudKit hidrata `nil`).
+    var flightsList: [Flight] { flights ?? [] }
+
+    /// Lista segura de hoteles.
+    var hotelsList: [Hotel] { hotels ?? [] }
+
+    /// Lista segura de actividades del itinerario.
+    var itineraryItemsList: [ItineraryItem] { itineraryItems ?? [] }
+
+    /// Lista segura de lugares favoritos vinculados al viaje.
+    var favoritePlacesList: [FavoritePlace] { favoritePlaces ?? [] }
+
+    /// Lista segura de gastos registrados en el viaje.
+    var expensesList: [Expense] { expenses ?? [] }
+
+    /// Lista segura de artículos de equipaje del viaje.
+    var packingItemsList: [PackingItem] { packingItems ?? [] }
+
+    /// Agrega un vuelo garantizando que el arreglo opcional esté inicializado.
+    func addFlight(_ flight: Flight) {
+        if flights == nil { flights = [] }
+        flights?.append(flight)
+    }
+
+    /// Elimina un vuelo por su identificador.
+    func removeFlight(_ flight: Flight) {
+        flights?.removeAll { $0.id == flight.id }
+    }
+
+    /// Agrega un hotel garantizando que el arreglo opcional esté inicializado.
+    func addHotel(_ hotel: Hotel) {
+        if hotels == nil { hotels = [] }
+        hotels?.append(hotel)
+    }
+
+    /// Elimina un hotel por su identificador.
+    func removeHotel(_ hotel: Hotel) {
+        hotels?.removeAll { $0.id == hotel.id }
+    }
+
+    /// Agrega una actividad al itinerario garantizando que el arreglo opcional esté inicializado.
+    func addItineraryItem(_ item: ItineraryItem) {
+        if itineraryItems == nil { itineraryItems = [] }
+        itineraryItems?.append(item)
+    }
+
+    /// Elimina una actividad del itinerario por su identificador.
+    func removeItineraryItem(_ item: ItineraryItem) {
+        itineraryItems?.removeAll { $0.id == item.id }
+    }
+
+    /// Vincula un lugar favorito al viaje garantizando que el arreglo opcional esté inicializado.
+    func addFavoritePlace(_ place: FavoritePlace) {
+        if favoritePlaces == nil { favoritePlaces = [] }
+        favoritePlaces?.append(place)
+    }
+
+    /// Desvincula un lugar favorito por su identificador.
+    func removeFavoritePlace(_ place: FavoritePlace) {
+        favoritePlaces?.removeAll { $0.id == place.id }
+    }
+
+    /// Agrega un gasto garantizando que el arreglo opcional esté inicializado.
+    func addExpense(_ expense: Expense) {
+        if expenses == nil { expenses = [] }
+        expenses?.append(expense)
+    }
+
+    /// Elimina un gasto por su identificador.
+    func removeExpense(_ expense: Expense) {
+        expenses?.removeAll { $0.id == expense.id }
+    }
+
+    /// Agrega un artículo de equipaje garantizando que el arreglo opcional esté inicializado.
+    func addPackingItem(_ item: PackingItem) {
+        if packingItems == nil { packingItems = [] }
+        packingItems?.append(item)
+    }
+
+    /// Elimina un artículo de equipaje por su identificador.
+    func removePackingItem(_ item: PackingItem) {
+        packingItems?.removeAll { $0.id == item.id }
+    }
+
     // MARK: - Propiedades computadas (cálculos derivados, no se guardan en disco)
 
     /// Convierte el texto guardado en el enum tipado `CurrencyCode`.
@@ -150,17 +240,17 @@ final class Trip {
 
     /// Costo total de todos los vuelos registrados en el viaje.
     var totalFlightsCost: Double {
-        flights.reduce(0) { $0 + $1.cost }
+        flightsList.reduce(0) { $0 + $1.cost }
     }
 
     /// Costo total de todos los hoteles registrados en el viaje.
     var totalHotelsCost: Double {
-        hotels.reduce(0) { $0 + $1.cost }
+        hotelsList.reduce(0) { $0 + $1.cost }
     }
 
     /// Suma de todos los gastos adicionales (comida, transporte, actividades, etc.).
     var totalExtraExpenses: Double {
-        expenses.reduce(0) { $0 + $1.amount }
+        expensesList.reduce(0) { $0 + $1.amount }
     }
 
     /// Gasto total acumulado del viaje (vuelos + hoteles + gastos adicionales).

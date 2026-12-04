@@ -121,14 +121,8 @@ final class MapRouteViewModel {
         errorMessage = nil
 
         let request = MKDirections.Request()
-        request.source = MKMapItem(
-            location: CLLocation(latitude: origin.latitude, longitude: origin.longitude),
-            address: nil
-        )
-        request.destination = MKMapItem(
-            location: CLLocation(latitude: destination.latitude, longitude: destination.longitude),
-            address: nil
-        )
+        request.source = makeMapItem(latitude: origin.latitude, longitude: origin.longitude)
+        request.destination = makeMapItem(latitude: destination.latitude, longitude: destination.longitude)
         request.transportType = transportMode.mkTransportType
 
         let directions = MKDirections(request: request)
@@ -147,6 +141,19 @@ final class MapRouteViewModel {
         }
 
         isCalculating = false
+    }
+
+    /// Crea un `MKMapItem` compatible con iOS 26+ y con iOS 18.
+    private func makeMapItem(latitude: Double, longitude: Double) -> MKMapItem {
+        if #available(iOS 26.0, *) {
+            return MKMapItem(
+                location: CLLocation(latitude: latitude, longitude: longitude),
+                address: nil
+            )
+        } else {
+            let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+            return MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        }
     }
 
     /// Invierte origen y destino y recalcula la ruta automáticamente.

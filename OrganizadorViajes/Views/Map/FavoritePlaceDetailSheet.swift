@@ -99,7 +99,7 @@ struct FavoritePlaceDetailSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
-                        .buttonStyle(.glassProminent)
+                        .adaptiveGlassProminentButtonStyle()
                         .tint(place.category.tintColor)
                     }
 
@@ -112,7 +112,7 @@ struct FavoritePlaceDetailSheet: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 6)
                         }
-                        .buttonStyle(.glass)
+                        .adaptiveGlassButtonStyle()
                         .tint(place.category.tintColor)
 
                         Button {
@@ -123,7 +123,7 @@ struct FavoritePlaceDetailSheet: View {
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.vertical, 6)
                         }
-                        .buttonStyle(.glass)
+                        .adaptiveGlassButtonStyle()
                     }
                 }
 
@@ -152,9 +152,15 @@ struct FavoritePlaceDetailSheet: View {
     }
 
     private func openInAppleMaps() {
-        let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
-        let address = place.address.isEmpty ? nil : MKAddress(fullAddress: place.address, shortAddress: nil)
-        let mapItem = MKMapItem(location: location, address: address)
+        let mapItem: MKMapItem
+        if #available(iOS 26.0, *) {
+            let location = CLLocation(latitude: place.latitude, longitude: place.longitude)
+            let address = place.address.isEmpty ? nil : MKAddress(fullAddress: place.address, shortAddress: nil)
+            mapItem = MKMapItem(location: location, address: address)
+        } else {
+            let coordinate = CLLocationCoordinate2D(latitude: place.latitude, longitude: place.longitude)
+            mapItem = MKMapItem(placemark: MKPlacemark(coordinate: coordinate))
+        }
         mapItem.name = place.name
         mapItem.openInMaps(launchOptions: [
             MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault
@@ -163,7 +169,7 @@ struct FavoritePlaceDetailSheet: View {
 
     private func deletePlace() {
         if let trip = place.trip {
-            trip.favoritePlaces.removeAll { $0.id == place.id }
+            trip.removeFavoritePlace(place)
         }
         modelContext.delete(place)
         dismiss()

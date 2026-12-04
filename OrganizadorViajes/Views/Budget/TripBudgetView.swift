@@ -21,7 +21,7 @@ struct TripBudgetView: View {
     }
 
     private var sortedExpenses: [Expense] {
-        trip.expenses.sorted { $0.date > $1.date }
+        trip.expensesList.sorted { $0.date > $1.date }
     }
 
     private var dailyAverage: Double {
@@ -71,7 +71,7 @@ struct TripBudgetView: View {
                     Label("Gasto", systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                 }
-                .buttonStyle(.glassProminent)
+                .adaptiveGlassProminentButtonStyle()
                 .tint(trip.themeColor.color)
             }
 
@@ -268,7 +268,7 @@ struct TripBudgetView: View {
 
     private func deleteExpense(_ expense: Expense) {
         withAnimation {
-            trip.expenses.removeAll { $0.id == expense.id }
+            trip.removeExpense(expense)
             modelContext.delete(expense)
         }
     }
@@ -305,8 +305,9 @@ struct TripBudgetView: View {
     container.mainContext.insert(flight)
     container.mainContext.insert(dinner)
     container.mainContext.insert(museum)
-    trip.flights.append(flight)
-    trip.expenses.append(contentsOf: [dinner, museum])
+    trip.addFlight(flight)
+    trip.addExpense(dinner)
+    trip.addExpense(museum)
 
     return ScrollView {
         TripBudgetView(trip: trip)

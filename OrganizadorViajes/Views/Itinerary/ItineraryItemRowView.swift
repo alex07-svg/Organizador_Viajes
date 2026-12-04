@@ -61,11 +61,26 @@ struct ItineraryItemRowView: View {
                         .background(item.category.tintColor.opacity(0.14), in: Capsule())
                 }
 
-                if !item.locationName.isEmpty {
-                    Label(item.locationName, systemImage: "mappin.and.ellipse")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                if !item.locationName.isEmpty || (item.hasReminder && !item.isCompleted) {
+                    HStack(spacing: 10) {
+                        if !item.locationName.isEmpty {
+                            Label(item.locationName, systemImage: "mappin.and.ellipse")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+
+                        if item.hasReminder && !item.isCompleted {
+                            let isUpcoming = (item.reminderDate ?? .distantPast) > Date.now
+                            Label(
+                                ReminderLeadTime.shortLabel(forMinutes: item.reminderMinutesBefore),
+                                systemImage: "bell.fill"
+                            )
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(isUpcoming ? item.category.tintColor : .secondary)
+                            .lineLimit(1)
+                        }
+                    }
                 }
 
                 if !item.notes.isEmpty {

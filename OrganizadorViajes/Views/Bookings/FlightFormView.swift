@@ -5,11 +5,14 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 /// Formulario modal para registrar un vuelo nuevo o editar uno existente dentro de un viaje.
 struct FlightFormView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.openURL) private var openURL
+    @Environment(StoreManager.self) private var storeManager
 
     let trip: Trip
     let flightToEdit: Flight?
@@ -24,6 +27,10 @@ struct FlightFormView: View {
     @State private var seatNumber: String
     @State private var cost: Double
     @State private var notes: String
+    @State private var reminderLeadTime: ReminderLeadTime
+    @State private var isSaving = false
+    @State private var isShowingPermissionAlert = false
+    @State private var isShowingPaywall = false
 
     init(trip: Trip, flightToEdit: Flight? = nil) {
         self.trip = trip
@@ -42,6 +49,9 @@ struct FlightFormView: View {
         _seatNumber = State(initialValue: flightToEdit?.seatNumber ?? "")
         _cost = State(initialValue: flightToEdit?.cost ?? 0)
         _notes = State(initialValue: flightToEdit?.notes ?? "")
+        _reminderLeadTime = State(
+            initialValue: ReminderLeadTime.from(minutes: flightToEdit?.reminderMinutesBefore ?? 0)
+        )
     }
 
     private var isEditing: Bool {
@@ -52,6 +62,11 @@ struct FlightFormView: View {
         !airline.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !departureAirport.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
         !arrivalAirport.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var scheduledReminderPreviewDate: Date? {
+        guard reminderLeadTime != .none else { return nil }
+        return Calendar.current.date(byAdding: .minute, value: -reminderLeadTime.rawValue, to: departureDate)
     }
 
     var body: some View {
@@ -79,6 +94,47 @@ struct FlightFormView: View {
                         }
 
                     DatePicker("Llegada", selection: $arrivalDate, in: departureDate..., displayedComponents: [.date, .hourAndMinute])
+                }
+
+                Section {
+                    if storeManager.isPro || reminderLeadTime != .none {
+                        Picker(selection: $reminderLeadTime) {
+                            ForEach(ReminderLeadTime.flightOptions) { option in
+                                Text(option.displayName).tag(option)
+                            }
+                        } label: {
+                            Label("Aviso previo", systemImage: "bell.badge")
+                        }
+                    } else {
+                        Button {
+                            isShowingPaywall = true
+                        } label: {
+                            HStack {
+                                Label("Aviso previo", systemImage: "bell.badge")
+                                    .foregroundStyle(.primary)
+                                Spacer()
+                                Text("PRO")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(.indigo, in: Capsule())
+                            }
+                        }
+                    }
+                } header: {
+                    Text("Recordatorio")
+                } footer: {
+                    if !storeManager.isPro && reminderLeadTime == .none {
+                        Text("Activa Itinera Pro para recibir recordatorios locales antes de tus vuelos.")
+                    } else if let fireDate = scheduledReminderPreviewDate {
+                        if fireDate <= Date.now {
+                            Text("La hora de este recordatorio ya pasó. Ajusta la salida o el aviso para recibir la notificación.")
+                                .foregroundStyle(.orange)
+                        } else {
+                            Text("Recibirás una notificación el \(fireDate.formatted(date: .abbreviated, time: .shortened)).")
+                        }
+                    }
                 }
 
                 Section("Detalles de reserva") {
@@ -112,20 +168,42 @@ struct FlightFormView: View {
                     Button("Cancelar") {
                         dismiss()
                     }
+                    .disabled(isSaving)
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
                     Button(isEditing ? "Actualizar" : "Guardar") {
-                        saveFlight()
+                        Task {
+                            await saveFlight()
+                        }
                     }
                     .fontWeight(.semibold)
-                    .disabled(!canSave)
+                    .disabled(!canSave || isSaving)
                 }
+            }
+            .sheet(isPresented: $isShowingPaywall) {
+                PaywallView(highlightedFeature: .reminders)
+            }
+            .alert("Notificaciones desactivadas", isPresented: $isShowingPermissionAlert) {
+                Button("Ahora no", role: .cancel) {
+                    dismiss()
+                }
+                Button("Abrir Ajustes") {
+                    if let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                        openURL(settingsURL)
+                    }
+                    dismiss()
+                }
+            } message: {
+                Text("El vuelo se guardó correctamente, pero los permisos de notificación están desactivados en Ajustes. Actívalos para recibir recordatorios.")
             }
         }
     }
 
-    private func saveFlight() {
+    private func saveFlight() async {
+        guard !isSaving else { return }
+        isSaving = true
+
         let cleanAirline = airline.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanFlightNumber = flightNumber.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         let cleanDeparture = departureAirport.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
@@ -135,6 +213,7 @@ struct FlightFormView: View {
         let cleanNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         let safeCost = max(cost, 0)
 
+        let savedFlight: Flight
         if let existingFlight = flightToEdit {
             existingFlight.airline = cleanAirline
             existingFlight.flightNumber = cleanFlightNumber
@@ -146,6 +225,8 @@ struct FlightFormView: View {
             existingFlight.seatNumber = cleanSeat
             existingFlight.cost = safeCost
             existingFlight.notes = cleanNotes
+            existingFlight.reminderMinutesBefore = reminderLeadTime.rawValue
+            savedFlight = existingFlight
         } else {
             let newFlight = Flight(
                 airline: cleanAirline,
@@ -158,13 +239,26 @@ struct FlightFormView: View {
                 seatNumber: cleanSeat,
                 cost: safeCost,
                 notes: cleanNotes,
+                reminderMinutesBefore: reminderLeadTime.rawValue,
                 trip: trip
             )
             modelContext.insert(newFlight)
-            trip.flights.append(newFlight)
+            trip.addFlight(newFlight)
+            savedFlight = newFlight
         }
 
-        dismiss()
+        let result = await NotificationService.scheduleFlightReminder(
+            for: savedFlight,
+            tripTitle: trip.title
+        )
+
+        if result == .permissionDenied {
+            savedFlight.reminderMinutesBefore = 0
+            isShowingPermissionAlert = true
+            isSaving = false
+        } else {
+            dismiss()
+        }
     }
 }
 
@@ -176,5 +270,6 @@ struct FlightFormView: View {
         endDate: Calendar.current.date(byAdding: .day, value: 7, to: .now) ?? .now
     )
     FlightFormView(trip: sampleTrip)
+        .environment(StoreManager())
         .modelContainer(for: [Trip.self, Flight.self], inMemory: true)
 }

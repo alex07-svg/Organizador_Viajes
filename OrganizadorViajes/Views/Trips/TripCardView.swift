@@ -102,9 +102,9 @@ struct TripCardView: View {
         VStack(alignment: .leading, spacing: 12) {
             // Indicadores rápidos de reservas y actividades
             HStack(spacing: 16) {
-                statPill(icon: "airplane", count: trip.flights.count, label: "Vuelos")
-                statPill(icon: "bed.double.fill", count: trip.hotels.count, label: "Hoteles")
-                statPill(icon: "checklist", count: trip.itineraryItems.count, label: "Planes")
+                statPill(icon: "airplane", count: trip.flightsList.count, label: "Vuelos")
+                statPill(icon: "bed.double.fill", count: trip.hotelsList.count, label: "Hoteles")
+                statPill(icon: "checklist", count: trip.itineraryItemsList.count, label: "Planes")
                 Spacer()
             }
 

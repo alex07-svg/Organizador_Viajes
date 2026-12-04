@@ -46,15 +46,15 @@ enum PlaceCategory: String, Codable, CaseIterable, Identifiable {
 /// Modelo que representa un lugar favorito con sus coordenadas geográficas para mostrarlo en MapKit.
 @Model
 final class FavoritePlace {
-    var id: UUID
-    var name: String
-    var address: String
-    var categoryRawValue: String
-    var latitude: Double
-    var longitude: Double
-    var notes: String
-    var isVisited: Bool
-    var createdAt: Date
+    var id: UUID = UUID()
+    var name: String = ""
+    var address: String = ""
+    var categoryRawValue: String = PlaceCategory.landmark.rawValue
+    var latitude: Double = 0
+    var longitude: Double = 0
+    var notes: String = ""
+    var isVisited: Bool = false
+    var createdAt: Date = Date.now
 
     /// Opcional: un lugar favorito puede estar asociado a un viaje o ser parte de tu lista general de deseos.
     var trip: Trip?

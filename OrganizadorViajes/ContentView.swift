@@ -40,12 +40,14 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
+        .environment(StoreManager())
         .modelContainer(for: [
             Trip.self,
             Flight.self,
             Hotel.self,
             ItineraryItem.self,
             FavoritePlace.self,
-            Expense.self
+            Expense.self,
+            PackingItem.self
         ], inMemory: true)
 }
